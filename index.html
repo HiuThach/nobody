@@ -1,1 +1,1156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meme Video Inserter - Khung Xanh Chuẩn Kích Thước Gốc</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="range"] {
+      accent-color: #22c55e;
+    }
+    /* Hiển thị canvas vừa khung màn hình nhưng KHÔNG làm đổi độ phân giải xuất thực tế */
+    #previewCanvas {
+      max-width: 100%;
+      max-height: 70vh;
+      width: auto;
+      height: auto;
+      border-radius: 0.75rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/85 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Meme Video Inserter</h1>
+          <p class="text-xs text-slate-400">Hỗ trợ Ảnh / Video / GIF • Xuất đúng kích thước mẫu gốc</p>
+        </div>
+      </div>
+
+      <!-- Hiển thị nhanh độ phân giải & tỉ lệ file xuất -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-mono">
+          Kích thước xuất: <span id="headerResText" class="text-emerald-400 font-bold">1080 × 1080 px</span>
+          <span class="text-slate-400 ml-1">(<span id="headerRatioText">1:1</span>)</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast thông báo (thay thế alert) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-start gap-3">
+    <svg class="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <div id="toastMessage" class="text-sm leading-snug">Thông báo</div>
+  </div>
+
+  <!-- Main Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Cột Trái: Khung Xem Trước (7/12) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center relative min-h-[420px]">
+        <!-- Container giữ đúng khung hiển thị cho Canvas -->
+        <div id="stageWrapper" class="relative flex items-center justify-center max-w-full">
+          <canvas id="previewCanvas" width="1080" height="1080" class="bg-white"></canvas>
+          <!-- Overlay GIF động (nếu trình duyệt không hỗ trợ ImageDecoder) -->
+          <img id="gifOverlayImg" alt="GIF overlay" class="hidden pointer-events-none absolute object-cover" />
+        </div>
+
+        <!-- Nhãn đang xuất video -->
+        <div id="recordingBadge" class="hidden absolute top-4 left-4 bg-red-600/95 text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-2 shadow-lg">
+          <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+          <span>ĐANG GHI VIDEO...</span>
+        </div>
+      </div>
+
+      <!-- Thanh điều khiển phát xem trước -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="playPauseBtn" disabled class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer">
+              <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span>Phát / Tạm dừng</span>
+            </button>
+            <button id="restartBtn" disabled class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span class="hidden sm:inline">Về 0s</span>
+            </button>
+          </div>
+          <div class="text-xs sm:text-sm font-mono text-slate-300 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
+            <span id="currentTimeText">0.0</span>s / <span id="durationTimeText">0.0</span>s
+          </div>
+        </div>
+
+        <div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 w-0 transition-all duration-100"></div>
+          </div>
+          <div class="flex justify-between items-center mt-1.5 text-xs text-slate-400">
+            <span id="statusText">Sẵn sàng: Tải mẫu nền gốc (tùy chọn) và bấm "Chèn video / GIF".</span>
+            <span id="progressPercent">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cột Phải: Bảng Điều Khiển (5/12) -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- 1. Tải mẫu nền gốc (Ảnh / Video / GIF) -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">1. Tải mẫu nền gốc (Ảnh / Video / GIF)</h2>
+          <span id="bgStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 shrink-0">Mặc định</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <label class="flex-1 min-w-[165px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-semibold text-center cursor-pointer transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Tải mẫu gốc</span>
+            <input id="bgInput" type="file" accept="image/*,video/*" class="hidden" />
+          </label>
+          <button id="resetBgBtn" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/70 text-slate-300 text-xs font-medium cursor-pointer transition">
+            Mặc định
+          </button>
+        </div>
+
+        <!-- Thông số mẫu gốc -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs flex justify-between items-center font-mono">
+          <span class="text-slate-400">Kích thước gốc / xuất:</span>
+          <span id="templateDimText" class="text-emerald-400 font-semibold">1080 × 1080 px (1:1)</span>
+        </div>
+
+        <!-- Ngưỡng quét màu xanh & nút quét lại -->
+        <div class="pt-1 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs text-slate-300">
+            <span>Ngưỡng nhạy màu xanh lá</span>
+            <span id="greenThresholdVal" class="font-mono text-emerald-400">1.35</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="greenThresholdSlider" type="range" min="1.10" max="2.20" step="0.05" value="1.35" class="flex-1" />
+            <button id="redetectBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 cursor-pointer shrink-0">
+              Quét lại
+            </button>
+          </div>
+        </div>
+
+        <!-- Tinh chỉnh thủ công tọa độ khung xanh -->
+        <details class="bg-slate-950/50 border border-slate-800/80 rounded-xl px-3 py-2 text-xs">
+          <summary class="cursor-pointer text-slate-300 font-medium select-none flex items-center justify-between">
+            <span>Tinh chỉnh thủ công khung xanh</span>
+            <span id="greenBoxSummary" class="font-mono text-[11px] text-slate-400">x:552 y:168</span>
+          </summary>
+          <div class="grid grid-cols-2 gap-2.5 pt-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-slate-400">X (trái)</span>
+              <input id="boxXInput" type="number" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 font-mono" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-slate-400">Y (trên)</span>
+              <input id="boxYInput" type="number" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 font-mono" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-slate-400">Rộng (W)</span>
+              <input id="boxWInput" type="number" min="10" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 font-mono" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-slate-400">Cao (H)</span>
+              <input id="boxHInput" type="number" min="10" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 font-mono" />
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <!-- 2. Chèn Video / GIF vào khung xanh -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">2. Chèn Video / GIF vào khung xanh</h2>
+
+        <label class="w-full px-4 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 font-bold text-sm text-center cursor-pointer transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Chèn video / GIF vào khung xanh</span>
+          <input id="mediaInput" type="file" accept="video/*,image/gif" class="hidden" />
+        </label>
+
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs flex flex-col gap-1.5">
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400">Tên file:</span>
+            <span id="mediaNameText" class="text-slate-200 font-medium truncate max-w-[200px]">Chưa chọn file</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400">Loại / Thời lượng:</span>
+            <span id="mediaDurationMeta" class="text-emerald-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400">Độ phân giải gốc:</span>
+            <span id="mediaResMeta" class="text-slate-300 font-mono">-- × --</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Căn chỉnh tỉ lệ YouTube Shorts (9:16) -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">3. Căn khung 9:16 (YouTube Shorts)</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="modeCoverBtn" class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-semibold cursor-pointer transition">
+            Cover (Lấp đầy)
+          </button>
+          <button id="modeContainBtn" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-700 cursor-pointer transition">
+            Contain (Giữ đủ hình)
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2.5 pt-1">
+          <div>
+            <div class="flex justify-between text-xs text-slate-300 mb-1">
+              <span>Zoom (Scale)</span>
+              <span id="scaleVal" class="font-mono text-emerald-400">1.00x</span>
+            </div>
+            <input id="scaleSlider" type="range" min="0.5" max="2.5" step="0.02" value="1" class="w-full" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Vị trí X</span>
+                <span id="offsetXVal" class="font-mono text-slate-400">0px</span>
+              </div>
+              <input id="offsetXSlider" type="range" min="-300" max="300" step="2" value="0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Vị trí Y</span>
+                <span id="offsetYVal" class="font-mono text-slate-400">0px</span>
+              </div>
+              <input id="offsetYSlider" type="range" min="-300" max="300" step="2" value="0" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Xuất & Tải Video -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-2.5">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">4. Xuất & Tải Video</h2>
+        <button id="exportBtn" disabled class="w-full px-5 py-3.5 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-400 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm cursor-pointer transition shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span id="exportBtnText">Xuất & Tải Video về máy</span>
+        </button>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          File xuất ra có độ phân giải đúng bằng kích thước mẫu gốc, không dính viền giao diện web, và đồng bộ đúng thời lượng gốc của video/GIF (kèm âm thanh nếu trình duyệt hỗ trợ).
+        </p>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Phần tử media ẩn -->
+  <video id="bgVideo" playsinline loop muted crossorigin="anonymous" class="hidden"></video>
+  <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
+
+  <script>
+    // =========================================================================
+    // THAM CHIẾU DOM & TRẠNG THÁI
+    // =========================================================================
+    const exportCanvas = document.getElementById('previewCanvas');
+    const ctx = exportCanvas.getContext('2d', { willReadFrequently: true });
+    const gifOverlayImg = document.getElementById('gifOverlayImg');
+
+    const bgInput = document.getElementById('bgInput');
+    const resetBgBtn = document.getElementById('resetBgBtn');
+    const bgVideo = document.getElementById('bgVideo');
+    const bgStatusBadge = document.getElementById('bgStatusBadge');
+    const templateDimText = document.getElementById('templateDimText');
+    const headerResText = document.getElementById('headerResText');
+    const headerRatioText = document.getElementById('headerRatioText');
+
+    const greenThresholdSlider = document.getElementById('greenThresholdSlider');
+    const greenThresholdVal = document.getElementById('greenThresholdVal');
+    const redetectBtn = document.getElementById('redetectBtn');
+    const greenBoxSummary = document.getElementById('greenBoxSummary');
+    const boxXInput = document.getElementById('boxXInput');
+    const boxYInput = document.getElementById('boxYInput');
+    const boxWInput = document.getElementById('boxWInput');
+    const boxHInput = document.getElementById('boxHInput');
+
+    const mediaInput = document.getElementById('mediaInput');
+    const sourceVideo = document.getElementById('sourceVideo');
+    const mediaNameText = document.getElementById('mediaNameText');
+    const mediaDurationMeta = document.getElementById('mediaDurationMeta');
+    const mediaResMeta = document.getElementById('mediaResMeta');
+
+    const modeCoverBtn = document.getElementById('modeCoverBtn');
+    const modeContainBtn = document.getElementById('modeContainBtn');
+    const scaleSlider = document.getElementById('scaleSlider');
+    const offsetXSlider = document.getElementById('offsetXSlider');
+    const offsetYSlider = document.getElementById('offsetYSlider');
+    const scaleVal = document.getElementById('scaleVal');
+    const offsetXVal = document.getElementById('offsetXVal');
+    const offsetYVal = document.getElementById('offsetYVal');
+
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const restartBtn = document.getElementById('restartBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const exportBtnText = document.getElementById('exportBtnText');
+
+    const currentTimeText = document.getElementById('currentTimeText');
+    const durationTimeText = document.getElementById('durationTimeText');
+    const progressBar = document.getElementById('progressBar');
+    const progressPercent = document.getElementById('progressPercent');
+    const statusText = document.getElementById('statusText');
+    const recordingBadge = document.getElementById('recordingBadge');
+    const toastBox = document.getElementById('toastBox');
+    const toastMessage = document.getElementById('toastMessage');
+
+    // Canvas phụ lưu ảnh nền tĩnh (dùng cho mẫu mặc định hoặc ảnh JPG/PNG)
+    const bgCacheCanvas = document.createElement('canvas');
+    const bgCacheCtx = bgCacheCanvas.getContext('2d', { willReadFrequently: true });
+
+    // Trạng thái mẫu nền gốc
+    let bgType = 'default'; // 'default' | 'image' | 'video' | 'gif'
+    let bgStaticImg = null;
+    let bgGifFrames = [];   // [{ bitmap, durationMs }]
+    let bgGifTotalMs = 0;
+
+    // Trạng thái media chèn vào khung xanh
+    let insertType = 'none'; // 'none' | 'video' | 'gif'
+    let insertGifFrames = [];
+    let insertGifTotalMs = 0;
+    let insertGifUrl = null;
+    let insertGifW = 0;
+    let insertGifH = 0;
+    let useGifOverlayFallback = false;
+
+    // Vùng khung xanh & thông số căn chỉnh
+    let greenThreshold = 1.35;
+    let greenRect = { x: 552, y: 168, w: 468, h: 832 };
+    let fitMode = 'cover';
+    let userScale = 1.0;
+    let userOffsetX = 0;
+    let userOffsetY = 0;
+
+    // Điều khiển phát & xuất
+    let isPlaying = false;
+    let isExporting = false;
+    let rafId = null;
+    let playbackStartPerf = 0;
+    let gifPausedAtMs = 0;
+
+    let toastTimer = null;
+    function showToast(msg, duration = 3500) {
+      toastMessage.textContent = msg;
+      toastBox.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBox.classList.add('hidden'), duration);
+    }
+
+    function formatRatio(w, h) {
+      if (!w || !h) return '--';
+      const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+      const d = gcd(w, h);
+      const rw = w / d;
+      const rh = h / d;
+      if (rw <= 32 && rh <= 32) return `${rw}:${rh}`;
+      return `${(w / h).toFixed(2)}:1`;
+    }
+
+    function updateCanvasDimensions(w, h) {
+      const cw = Math.max(1, Math.round(w));
+      const ch = Math.max(1, Math.round(h));
+      exportCanvas.width = cw;
+      exportCanvas.height = ch;
+      bgCacheCanvas.width = cw;
+      bgCacheCanvas.height = ch;
+
+      const ratioStr = formatRatio(cw, ch);
+      headerResText.textContent = `${cw} × ${ch} px`;
+      headerRatioText.textContent = ratioStr;
+      templateDimText.textContent = `${cw} × ${ch} px (${ratioStr})`;
+    }
+
+    function syncBoxInputs() {
+      boxXInput.value = Math.round(greenRect.x);
+      boxYInput.value = Math.round(greenRect.y);
+      boxWInput.value = Math.round(greenRect.w);
+      boxHInput.value = Math.round(greenRect.h);
+      greenBoxSummary.textContent = `x:${Math.round(greenRect.x)} y:${Math.round(greenRect.y)} (${Math.round(greenRect.w)}×${Math.round(greenRect.h)})`;
+      updateGifOverlayPosition();
+    }
+
+    // =========================================================================
+    // GIẢI MÃ GIF ĐỘNG BẰNG ImageDecoder (NẾU TRÌNH DUYỆT HỖ TRỢ)
+    // =========================================================================
+    async function decodeGifFile(file) {
+      if (typeof ImageDecoder === 'undefined') {
+        return null;
+      }
+      const buffer = await file.arrayBuffer();
+      const decoder = new ImageDecoder({ data: buffer, type: 'image/gif' });
+      await decoder.tracks.ready;
+      const track = decoder.tracks.selectedTrack;
+      const frameCount = track ? track.frameCount : 1;
+
+      const frames = [];
+      let totalMs = 0;
+      for (let i = 0; i < frameCount; i++) {
+        const res = await decoder.decode({ frameIndex: i });
+        const img = res.image;
+        const bitmap = await createImageBitmap(img);
+        const durMs = Math.max(20, Math.round((img.duration || 100000) / 1000));
+        img.close();
+        frames.push({ bitmap, durationMs: durMs });
+        totalMs += durMs;
+      }
+      decoder.close();
+      return { frames, totalMs };
+    }
+
+    function getGifFrameAtTime(frames, totalMs, elapsedMs) {
+      if (!frames.length) return null;
+      if (frames.length === 1 || totalMs <= 0) return frames[0].bitmap;
+      let t = ((elapsedMs % totalMs) + totalMs) % totalMs;
+      for (let i = 0; i < frames.length; i++) {
+        if (t < frames[i].durationMs) return frames[i].bitmap;
+        t -= frames[i].durationMs;
+      }
+      return frames[frames.length - 1].bitmap;
+    }
+
+    // =========================================================================
+    // TỰ ĐỘNG NHẬN DIỆN VÙNG MÀU XANH LÁ CÂY (GREEN SCREEN)
+    // =========================================================================
+    function detectGreenScreenFromSource(sourceEl, srcW, srcH) {
+      const sampleW = 300;
+      const sampleH = Math.max(1, Math.round((srcH / srcW) * sampleW));
+      const tmp = document.createElement('canvas');
+      tmp.width = sampleW;
+      tmp.height = sampleH;
+      const tCtx = tmp.getContext('2d', { willReadFrequently: true });
+      tCtx.drawImage(sourceEl, 0, 0, sampleW, sampleH);
+
+      const data = tCtx.getImageData(0, 0, sampleW, sampleH).data;
+      let minX = sampleW, minY = sampleH, maxX = 0, maxY = 0;
+      let count = 0;
+      const ratio = greenThreshold;
+
+      for (let y = 0; y < sampleH; y++) {
+        for (let x = 0; x < sampleW; x++) {
+          const i = (y * sampleW + x) * 4;
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          if (g > 110 && g > r * ratio && g > b * ratio) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            count++;
+          }
+        }
+      }
+
+      if (count > 40 && maxX > minX && maxY > minY) {
+        const fx = exportCanvas.width / sampleW;
+        const fy = exportCanvas.height / sampleH;
+        greenRect = {
+          x: Math.round(minX * fx),
+          y: Math.round(minY * fy),
+          w: Math.round((maxX - minX + 1) * fx),
+          h: Math.round((maxY - minY + 1) * fy)
+        };
+        showToast('Đã tự động nhận diện vùng khung xanh!');
+      } else {
+        greenRect = {
+          x: Math.round(exportCanvas.width * 0.51),
+          y: Math.round(exportCanvas.height * 0.15),
+          w: Math.round(exportCanvas.width * 0.44),
+          h: Math.round(exportCanvas.height * 0.78)
+        };
+        showToast('Không thấy vùng xanh đậm, đã đặt khung mặc định bên phải.');
+      }
+      syncBoxInputs();
+      renderFrame(0);
+    }
+
+    function redetectCurrentGreenBox() {
+      if (bgType === 'default') {
+        detectGreenScreenFromSource(bgCacheCanvas, exportCanvas.width, exportCanvas.height);
+      } else if (bgType === 'image' && bgStaticImg) {
+        detectGreenScreenFromSource(bgStaticImg, bgStaticImg.naturalWidth, bgStaticImg.naturalHeight);
+      } else if (bgType === 'video' && bgVideo.readyState >= 2) {
+        detectGreenScreenFromSource(bgVideo, bgVideo.videoWidth, bgVideo.videoHeight);
+      } else if (bgType === 'gif' && bgGifFrames.length > 0) {
+        detectGreenScreenFromSource(bgGifFrames[0].bitmap, exportCanvas.width, exportCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // VẼ MẪU NỀN MẶC ĐỊNH "NOBODY IS PERFECT"
+    // =========================================================================
+    function buildDefaultTemplate() {
+      bgType = 'default';
+      bgStaticImg = null;
+      bgGifFrames = [];
+      bgGifTotalMs = 0;
+      bgVideo.pause();
+      bgVideo.removeAttribute('src');
+
+      updateCanvasDimensions(1080, 1080);
+
+      bgCacheCtx.fillStyle = '#ffffff';
+      bgCacheCtx.fillRect(0, 0, 1080, 1080);
+
+      bgCacheCtx.fillStyle = '#0f172a';
+      bgCacheCtx.font = '600 76px "Inter", Arial, sans-serif';
+      bgCacheCtx.textAlign = 'center';
+      bgCacheCtx.textBaseline = 'middle';
+      bgCacheCtx.fillText('"Nobody is perfect"', 540, 88);
+
+      // Nhân vật mô phỏng đơn giản bên trái
+      bgCacheCtx.save();
+      bgCacheCtx.fillStyle = '#18181b';
+      bgCacheCtx.strokeStyle = '#18181b';
+      bgCacheCtx.lineCap = 'round';
+      bgCacheCtx.lineJoin = 'round';
+      bgCacheCtx.beginPath();
+      bgCacheCtx.arc(215, 318, 46, 0, Math.PI * 2);
+      bgCacheCtx.fill();
+      bgCacheCtx.beginPath();
+      bgCacheCtx.moveTo(155, 380);
+      bgCacheCtx.lineTo(275, 380);
+      bgCacheCtx.lineTo(245, 620);
+      bgCacheCtx.lineTo(130, 610);
+      bgCacheCtx.closePath();
+      bgCacheCtx.fill();
+      bgCacheCtx.lineWidth = 38;
+      bgCacheCtx.beginPath();
+      bgCacheCtx.moveTo(255, 405);
+      bgCacheCtx.lineTo(445, 345);
+      bgCacheCtx.stroke();
+      bgCacheCtx.lineWidth = 34;
+      bgCacheCtx.beginPath();
+      bgCacheCtx.moveTo(240, 480);
+      bgCacheCtx.lineTo(455, 575);
+      bgCacheCtx.stroke();
+      bgCacheCtx.fillStyle = '#d4a373';
+      bgCacheCtx.beginPath();
+      bgCacheCtx.arc(465, 338, 22, 0, Math.PI * 2);
+      bgCacheCtx.fill();
+      bgCacheCtx.beginPath();
+      bgCacheCtx.arc(475, 585, 21, 0, Math.PI * 2);
+      bgCacheCtx.fill();
+      bgCacheCtx.strokeStyle = '#18181b';
+      bgCacheCtx.lineWidth = 44;
+      bgCacheCtx.beginPath();
+      bgCacheCtx.moveTo(165, 600);
+      bgCacheCtx.lineTo(95, 770);
+      bgCacheCtx.lineTo(135, 935);
+      bgCacheCtx.stroke();
+      bgCacheCtx.beginPath();
+      bgCacheCtx.moveTo(225, 605);
+      bgCacheCtx.lineTo(295, 755);
+      bgCacheCtx.lineTo(315, 905);
+      bgCacheCtx.stroke();
+      bgCacheCtx.fillStyle = '#64748b';
+      bgCacheCtx.font = '500 24px "Inter", Arial, sans-serif';
+      bgCacheCtx.fillText('(Tải ảnh/video/GIF gốc để thay thế)', 265, 1020);
+      bgCacheCtx.restore();
+
+      // Khung xanh lá chuẩn 9:16
+      greenRect = { x: 552, y: 168, w: 468, h: 832 };
+      bgCacheCtx.fillStyle = '#00ff00';
+      bgCacheCtx.fillRect(greenRect.x, greenRect.y, greenRect.w, greenRect.h);
+      bgCacheCtx.fillStyle = '#000000';
+      bgCacheCtx.font = '700 42px "Inter", Arial, sans-serif';
+      bgCacheCtx.fillText('photo/video', greenRect.x + greenRect.w / 2, greenRect.y + greenRect.h / 2 - 4);
+      bgCacheCtx.fillStyle = '#ffffff';
+      bgCacheCtx.font = '700 38px "Inter", Arial, sans-serif';
+      bgCacheCtx.fillText('photo/video', greenRect.x + greenRect.w / 2, greenRect.y + greenRect.h / 2 - 4);
+
+      syncBoxInputs();
+      renderFrame(0);
+    }
+
+    // =========================================================================
+    // TÍNH KHUNG YOUTUBE SHORTS (9:16) & VẼ FRAME
+    // =========================================================================
+    function getTargetShortsRect() {
+      const targetRatio = 9 / 16;
+      const box = greenRect;
+      let tw = box.w;
+      let th = tw / targetRatio;
+      if (th > box.h) {
+        th = box.h;
+        tw = th * targetRatio;
+      }
+      return {
+        x: box.x + (box.w - tw) / 2,
+        y: box.y + (box.h - th) / 2,
+        w: tw,
+        h: th
+      };
+    }
+
+    function updateGifOverlayPosition() {
+      if (!useGifOverlayFallback || insertType !== 'gif') {
+        gifOverlayImg.classList.add('hidden');
+        return;
+      }
+      const rect = exportCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const sx = rect.width / exportCanvas.width;
+      const sy = rect.height / exportCanvas.height;
+      gifOverlayImg.style.left = `${greenRect.x * sx}px`;
+      gifOverlayImg.style.top = `${greenRect.y * sy}px`;
+      gifOverlayImg.style.width = `${greenRect.w * sx}px`;
+      gifOverlayImg.style.height = `${greenRect.h * sy}px`;
+      gifOverlayImg.style.objectFit = fitMode;
+      gifOverlayImg.classList.remove('hidden');
+    }
+
+    function drawInsertedDrawable(drawable, dw, dh) {
+      if (!drawable || dw <= 0 || dh <= 0) return;
+
+      // Xóa nền xanh bên dưới thành nền đen để không lộ viền xanh khi dùng Contain
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(greenRect.x, greenRect.y, greenRect.w, greenRect.h);
+
+      const shorts = getTargetShortsRect();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(greenRect.x, greenRect.y, greenRect.w, greenRect.h);
+      ctx.clip();
+
+      const mediaAspect = dw / dh;
+      const shortsAspect = shorts.w / shorts.h;
+      let drawW, drawH;
+
+      if (fitMode === 'cover') {
+        if (mediaAspect > shortsAspect) {
+          drawH = shorts.h;
+          drawW = drawH * mediaAspect;
+        } else {
+          drawW = shorts.w;
+          drawH = drawW / mediaAspect;
+        }
+      } else {
+        if (mediaAspect > shortsAspect) {
+          drawW = shorts.w;
+          drawH = drawW / mediaAspect;
+        } else {
+          drawH = shorts.h;
+          drawW = drawH * mediaAspect;
+        }
+      }
+
+      drawW *= userScale;
+      drawH *= userScale;
+      const drawX = shorts.x + (shorts.w - drawW) / 2 + userOffsetX;
+      const drawY = shorts.y + (shorts.h - drawH) / 2 + userOffsetY;
+
+      ctx.drawImage(drawable, drawX, drawY, drawW, drawH);
+      ctx.restore();
+    }
+
+    function renderFrame(elapsedMs = 0) {
+      // 1. Vẽ nền gốc đúng độ phân giải tự nhiên
+      if (bgType === 'video' && bgVideo.readyState >= 2) {
+        ctx.drawImage(bgVideo, 0, 0, exportCanvas.width, exportCanvas.height);
+      } else if (bgType === 'gif' && bgGifFrames.length > 0) {
+        const frame = getGifFrameAtTime(bgGifFrames, bgGifTotalMs, elapsedMs);
+        if (frame) ctx.drawImage(frame, 0, 0, exportCanvas.width, exportCanvas.height);
+      } else {
+        ctx.drawImage(bgCacheCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
+      }
+
+      // 2. Vẽ video / GIF chèn vào khung xanh
+      if (insertType === 'video' && sourceVideo.readyState >= 2) {
+        drawInsertedDrawable(sourceVideo, sourceVideo.videoWidth, sourceVideo.videoHeight);
+      } else if (insertType === 'gif' && insertGifFrames.length > 0) {
+        const frame = getGifFrameAtTime(insertGifFrames, insertGifTotalMs, elapsedMs);
+        if (frame) drawInsertedDrawable(frame, insertGifW, insertGifH);
+      }
+    }
+
+    function getActiveDurationSec() {
+      if (insertType === 'video') return sourceVideo.duration || 0;
+      if (insertType === 'gif') return insertGifTotalMs > 0 ? insertGifTotalMs / 1000 : 3;
+      return 0;
+    }
+
+    function updateProgressUI(curSec, durSec) {
+      currentTimeText.textContent = curSec.toFixed(1);
+      durationTimeText.textContent = durSec.toFixed(1);
+      const pct = durSec > 0 ? Math.min(100, Math.round((curSec / durSec) * 100)) : 0;
+      progressBar.style.width = `${pct}%`;
+      progressPercent.textContent = `${pct}%`;
+    }
+
+    function setPlayButtonUI(playing) {
+      isPlaying = playing;
+      playIcon.classList.toggle('hidden', playing);
+      pauseIcon.classList.toggle('hidden', !playing);
+    }
+
+    function mainLoop() {
+      let elapsedMs = gifPausedAtMs;
+      let curSec = 0;
+      const durSec = getActiveDurationSec();
+
+      if (insertType === 'video') {
+        curSec = sourceVideo.currentTime || 0;
+        elapsedMs = curSec * 1000;
+      } else if (insertType === 'gif') {
+        elapsedMs = isPlaying ? (performance.now() - playbackStartPerf) : gifPausedAtMs;
+        curSec = durSec > 0 ? Math.min(durSec, elapsedMs / 1000) : 0;
+      }
+
+      renderFrame(elapsedMs);
+      updateProgressUI(curSec, durSec);
+
+      if (isPlaying) {
+        if (insertType === 'gif' && !isExporting && elapsedMs >= insertGifTotalMs && insertGifTotalMs > 0) {
+          playbackStartPerf = performance.now(); // lặp mượt khi xem trước
+        }
+        rafId = requestAnimationFrame(mainLoop);
+      }
+    }
+
+    // =========================================================================
+    // SỰ KIỆN TẢI MẪU NỀN GỐC (ẢNH / VIDEO / GIF)
+    // =========================================================================
+    bgInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const mime = file.type || '';
+      const url = URL.createObjectURL(file);
+
+      if (mime.startsWith('video/')) {
+        bgType = 'video';
+        bgStaticImg = null;
+        bgGifFrames = [];
+        bgVideo.src = url;
+        bgVideo.load();
+        bgVideo.onloadeddata = () => {
+          updateCanvasDimensions(bgVideo.videoWidth, bgVideo.videoHeight);
+          bgStatusBadge.textContent = 'Video gốc';
+          bgStatusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          bgVideo.play().catch(() => {});
+          detectGreenScreenFromSource(bgVideo, bgVideo.videoWidth, bgVideo.videoHeight);
+        };
+      } else if (mime === 'image/gif') {
+        bgVideo.pause();
+        bgVideo.removeAttribute('src');
+        bgStatusBadge.textContent = 'Đang giải mã GIF...';
+        try {
+          const decoded = await decodeGifFile(file);
+          if (decoded && decoded.frames.length > 0) {
+            bgType = 'gif';
+            bgGifFrames = decoded.frames;
+            bgGifTotalMs = decoded.totalMs;
+            const first = bgGifFrames[0].bitmap;
+            updateCanvasDimensions(first.width, first.height);
+            bgStatusBadge.textContent = 'GIF gốc';
+            bgStatusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            detectGreenScreenFromSource(first, first.width, first.height);
+            return;
+          }
+        } catch (err) {
+          console.warn('Không giải mã được GIF nền:', err);
+        }
+        // Fallback vẽ frame đầu tiên
+        loadStaticBgImage(url, 'GIF (tĩnh)');
+      } else {
+        bgVideo.pause();
+        bgVideo.removeAttribute('src');
+        loadStaticBgImage(url, 'Ảnh gốc');
+      }
+    });
+
+    function loadStaticBgImage(url, badgeLabel) {
+      const img = new Image();
+      img.onload = () => {
+        bgType = 'image';
+        bgStaticImg = img;
+        bgGifFrames = [];
+        updateCanvasDimensions(img.naturalWidth, img.naturalHeight);
+        bgCacheCtx.drawImage(img, 0, 0, exportCanvas.width, exportCanvas.height);
+        bgStatusBadge.textContent = badgeLabel;
+        bgStatusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        detectGreenScreenFromSource(img, img.naturalWidth, img.naturalHeight);
+      };
+      img.onerror = () => showToast('Không đọc được file ảnh mẫu này.');
+      img.src = url;
+    }
+
+    resetBgBtn.addEventListener('click', () => {
+      bgInput.value = '';
+      bgStatusBadge.textContent = 'Mặc định';
+      bgStatusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
+      buildDefaultTemplate();
+    });
+
+    // =========================================================================
+    // SỰ KIỆN CHÈN VIDEO / GIF VÀO KHUNG XANH
+    // =========================================================================
+    mediaInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      cancelAnimationFrame(rafId);
+      setPlayButtonUI(false);
+      useGifOverlayFallback = false;
+      gifOverlayImg.classList.add('hidden');
+      mediaNameText.textContent = file.name;
+
+      const mime = file.type || '';
+      const url = URL.createObjectURL(file);
+
+      if (mime === 'image/gif') {
+        sourceVideo.pause();
+        sourceVideo.removeAttribute('src');
+        insertType = 'gif';
+        insertGifUrl = url;
+        statusText.textContent = 'Đang nạp GIF động...';
+
+        try {
+          const decoded = await decodeGifFile(file);
+          if (decoded && decoded.frames.length > 0) {
+            insertGifFrames = decoded.frames;
+            insertGifTotalMs = decoded.totalMs;
+            insertGifW = insertGifFrames[0].bitmap.width;
+            insertGifH = insertGifFrames[0].bitmap.height;
+
+            mediaDurationMeta.textContent = `GIF (${(insertGifTotalMs / 1000).toFixed(2)}s)`;
+            mediaResMeta.textContent = `${insertGifW} × ${insertGifH}`;
+            playPauseBtn.disabled = false;
+            restartBtn.disabled = false;
+            exportBtn.disabled = false;
+            gifPausedAtMs = 0;
+            renderFrame(0);
+            updateProgressUI(0, insertGifTotalMs / 1000);
+            statusText.textContent = `Đã chèn GIF (${(insertGifTotalMs / 1000).toFixed(1)}s). Sẵn sàng phát hoặc xuất video.`;
+            showToast('Đã chèn GIF động vào khung xanh!');
+            return;
+          }
+        } catch (err) {
+          console.warn('Fallback GIF overlay:', err);
+        }
+
+        // Fallback dùng thẻ <img> overlay nếu trình duyệt không hỗ trợ ImageDecoder
+        useGifOverlayFallback = true;
+        gifOverlayImg.src = url;
+        gifOverlayImg.onload = () => {
+          insertGifW = gifOverlayImg.naturalWidth;
+          insertGifH = gifOverlayImg.naturalHeight;
+          insertGifTotalMs = 3000;
+          mediaDurationMeta.textContent = 'GIF (xem trước 3.0s)';
+          mediaResMeta.textContent = `${insertGifW} × ${insertGifH}`;
+          updateGifOverlayPosition();
+          showToast('Trình duyệt không hỗ trợ giải mã GIF trên Canvas, đang hiển thị xem trước bằng overlay.');
+        };
+        return;
+      }
+
+      // Trường hợp chèn VIDEO
+      insertType = 'video';
+      insertGifFrames = [];
+      sourceVideo.src = url;
+      sourceVideo.load();
+      statusText.textContent = 'Đang nạp video...';
+
+      sourceVideo.onloadedmetadata = () => {
+        const dur = sourceVideo.duration || 0;
+        mediaDurationMeta.textContent = `Video (${dur.toFixed(2)}s)`;
+        mediaResMeta.textContent = `${sourceVideo.videoWidth} × ${sourceVideo.videoHeight}`;
+        playPauseBtn.disabled = false;
+        restartBtn.disabled = false;
+        exportBtn.disabled = false;
+        sourceVideo.currentTime = 0.01;
+        statusText.textContent = `Đã chèn video (${dur.toFixed(1)}s). Sẵn sàng phát hoặc xuất video.`;
+        showToast(`Đã chèn video dài ${dur.toFixed(1)} giây vào khung xanh!`);
+      };
+
+      sourceVideo.onseeked = () => {
+        renderFrame((sourceVideo.currentTime || 0) * 1000);
+        updateProgressUI(sourceVideo.currentTime || 0, sourceVideo.duration || 0);
+      };
+
+      sourceVideo.onerror = () => showToast('Không thể phát định dạng video này trên trình duyệt.');
+    });
+
+    // =========================================================================
+    // ĐIỀU KHIỂN XEM TRƯỚC & TINH CHỈNH
+    // =========================================================================
+    playPauseBtn.addEventListener('click', () => {
+      if (isExporting || insertType === 'none') return;
+      if (insertType === 'video') {
+        if (sourceVideo.paused || sourceVideo.ended) {
+          if (sourceVideo.ended) sourceVideo.currentTime = 0;
+          if (bgType === 'video') bgVideo.play().catch(() => {});
+          sourceVideo.play().then(() => {
+            setPlayButtonUI(true);
+            cancelAnimationFrame(rafId);
+            mainLoop();
+          }).catch(() => showToast('Trình duyệt chặn phát tự động, hãy thử bấm lại.'));
+        } else {
+          sourceVideo.pause();
+          setPlayButtonUI(false);
+          cancelAnimationFrame(rafId);
+        }
+      } else if (insertType === 'gif' && !useGifOverlayFallback) {
+        if (!isPlaying) {
+          playbackStartPerf = performance.now() - gifPausedAtMs;
+          setPlayButtonUI(true);
+          cancelAnimationFrame(rafId);
+          mainLoop();
+        } else {
+          gifPausedAtMs = performance.now() - playbackStartPerf;
+          setPlayButtonUI(false);
+          cancelAnimationFrame(rafId);
+        }
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      if (isExporting) return;
+      if (insertType === 'video') {
+        sourceVideo.currentTime = 0;
+        renderFrame(0);
+        updateProgressUI(0, sourceVideo.duration || 0);
+      } else if (insertType === 'gif') {
+        gifPausedAtMs = 0;
+        playbackStartPerf = performance.now();
+        renderFrame(0);
+        updateProgressUI(0, getActiveDurationSec());
+      }
+    });
+
+    function setFitMode(mode) {
+      fitMode = mode;
+      const activeCls = 'px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-semibold cursor-pointer transition';
+      const idleCls = 'px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-700 cursor-pointer transition';
+      modeCoverBtn.className = mode === 'cover' ? activeCls : idleCls;
+      modeContainBtn.className = mode === 'contain' ? activeCls : idleCls;
+      updateGifOverlayPosition();
+      renderFrame(gifPausedAtMs);
+    }
+    modeCoverBtn.addEventListener('click', () => setFitMode('cover'));
+    modeContainBtn.addEventListener('click', () => setFitMode('contain'));
+
+    scaleSlider.addEventListener('input', () => {
+      userScale = parseFloat(scaleSlider.value);
+      scaleVal.textContent = `${userScale.toFixed(2)}x`;
+      renderFrame(gifPausedAtMs);
+    });
+    offsetXSlider.addEventListener('input', () => {
+      userOffsetX = parseInt(offsetXSlider.value, 10);
+      offsetXVal.textContent = `${userOffsetX}px`;
+      renderFrame(gifPausedAtMs);
+    });
+    offsetYSlider.addEventListener('input', () => {
+      userOffsetY = parseInt(offsetYSlider.value, 10);
+      offsetYVal.textContent = `${userOffsetY}px`;
+      renderFrame(gifPausedAtMs);
+    });
+
+    greenThresholdSlider.addEventListener('input', () => {
+      greenThreshold = parseFloat(greenThresholdSlider.value);
+      greenThresholdVal.textContent = greenThreshold.toFixed(2);
+    });
+    redetectBtn.addEventListener('click', redetectCurrentGreenBox);
+
+    [boxXInput, boxYInput, boxWInput, boxHInput].forEach((inp) => {
+      inp.addEventListener('input', () => {
+        greenRect = {
+          x: parseInt(boxXInput.value, 10) || 0,
+          y: parseInt(boxYInput.value, 10) || 0,
+          w: Math.max(10, parseInt(boxWInput.value, 10) || 10),
+          h: Math.max(10, parseInt(boxHInput.value, 10) || 10)
+        };
+        greenBoxSummary.textContent = `x:${greenRect.x} y:${greenRect.y} (${greenRect.w}×${greenRect.h})`;
+        updateGifOverlayPosition();
+        renderFrame(gifPausedAtMs);
+      });
+    });
+
+    window.addEventListener('resize', updateGifOverlayPosition);
+
+    // =========================================================================
+    // XUẤT & TẢI VIDEO (ĐÚNG KÍCH THƯỚC MẪU GỐC & ĐÚNG THỜI LƯỢNG)
+    // =========================================================================
+    exportBtn.addEventListener('click', async () => {
+      if (isExporting || insertType === 'none' || useGifOverlayFallback) return;
+
+      isExporting = true;
+      exportBtn.disabled = true;
+      playPauseBtn.disabled = true;
+      restartBtn.disabled = true;
+      bgInput.disabled = true;
+      mediaInput.disabled = true;
+      recordingBadge.classList.remove('hidden');
+      exportBtnText.textContent = 'Đang ghi video... vui lòng chờ';
+      statusText.textContent = `Đang xuất video ở độ phân giải gốc ${exportCanvas.width} × ${exportCanvas.height} px...`;
+
+      cancelAnimationFrame(rafId);
+
+      // Tạo luồng video trực tiếp từ exportCanvas (KHÔNG dính viền giao diện web)
+      const canvasStream = exportCanvas.captureStream(30);
+      const combinedStream = new MediaStream(canvasStream.getVideoTracks());
+
+      // Ghép âm thanh gốc nếu là video
+      if (insertType === 'video') {
+        try {
+          const vs = sourceVideo.captureStream ? sourceVideo.captureStream() : (sourceVideo.mozCaptureStream ? sourceVideo.mozCaptureStream() : null);
+          const audioTracks = vs ? vs.getAudioTracks() : [];
+          if (audioTracks.length > 0) combinedStream.addTrack(audioTracks[0]);
+        } catch (err) {
+          console.warn('Không thu được audio track:', err);
+        }
+      }
+
+      // Chọn định dạng trình duyệt hỗ trợ tốt nhất
+      let mimeType = 'video/webm;codecs=vp9,opus';
+      let ext = 'webm';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+      if (MediaRecorder.isTypeSupported('video/mp4')) {
+        mimeType = 'video/mp4';
+        ext = 'mp4';
+      }
+
+      const chunks = [];
+      let recorder;
+      try {
+        recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 6000000 });
+      } catch {
+        recorder = new MediaRecorder(combinedStream);
+      }
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      const finishExportUI = () => {
+        isExporting = false;
+        exportBtn.disabled = false;
+        playPauseBtn.disabled = false;
+        restartBtn.disabled = false;
+        bgInput.disabled = false;
+        mediaInput.disabled = false;
+        recordingBadge.classList.add('hidden');
+        exportBtnText.textContent = 'Xuất & Tải Video về máy';
+        setPlayButtonUI(false);
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+        const dlUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = `meme-output-${exportCanvas.width}x${exportCanvas.height}-${Date.now()}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 5000);
+
+        finishExportUI();
+        statusText.textContent = `Đã xuất xong! Độ phân giải: ${exportCanvas.width} × ${exportCanvas.height} px.`;
+        showToast('Xuất video thành công! File đã tự động tải về máy.');
+      };
+
+      if (insertType === 'video') {
+        sourceVideo.pause();
+        sourceVideo.currentTime = 0;
+        if (bgType === 'video') {
+          bgVideo.currentTime = 0;
+          bgVideo.play().catch(() => {});
+        }
+        await new Promise((r) => setTimeout(r, 150));
+
+        recorder.start(100);
+        sourceVideo.play().then(() => {
+          setPlayButtonUI(true);
+          mainLoop();
+        }).catch(() => {
+          recorder.stop();
+          showToast('Không thể phát video để ghi hình.');
+        });
+
+        sourceVideo.onended = () => {
+          if (isExporting && recorder.state !== 'inactive') {
+            renderFrame((sourceVideo.duration || 0) * 1000);
+            updateProgressUI(sourceVideo.duration || 0, sourceVideo.duration || 0);
+            setTimeout(() => recorder.stop(), 120);
+          }
+        };
+      } else if (insertType === 'gif') {
+        // Ghi đúng 1 vòng thời lượng gốc của GIF
+        gifPausedAtMs = 0;
+        playbackStartPerf = performance.now();
+        recorder.start(100);
+        setPlayButtonUI(true);
+        mainLoop();
+
+        setTimeout(() => {
+          if (isExporting && recorder.state !== 'inactive') {
+            cancelAnimationFrame(rafId);
+            renderFrame(insertGifTotalMs);
+            updateProgressUI(insertGifTotalMs / 1000, insertGifTotalMs / 1000);
+            recorder.stop();
+          }
+        }, Math.max(500, insertGifTotalMs));
+      }
+    });
+
+    // Khởi tạo mẫu mặc định
+    window.addEventListener('DOMContentLoaded', buildDefaultTemplate);
+  </script>
+</body>
+</html>
