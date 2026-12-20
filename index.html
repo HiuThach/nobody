@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meme Video Inserter - Khung Xanh Chuẩn Kích Thước Gốc</title>
+  <title>Meme Video Inserter - Kéo Thả & Chuẩn Kích Thước Gốc</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Inter -->
@@ -33,7 +33,6 @@
     input[type="range"] {
       accent-color: #22c55e;
     }
-    /* Hiển thị canvas vừa khung màn hình nhưng KHÔNG làm đổi độ phân giải xuất thực tế */
     #previewCanvas {
       max-width: 100%;
       max-height: 70vh;
@@ -41,6 +40,7 @@
       height: auto;
       border-radius: 0.75rem;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+      touch-action: none; /* Hỗ trợ kéo thả mượt trên điện thoại */
     }
   </style>
 </head>
@@ -57,11 +57,10 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Meme Video Inserter</h1>
-          <p class="text-xs text-slate-400">Hỗ trợ Ảnh / Video / GIF • Xuất đúng kích thước mẫu gốc</p>
+          <p class="text-xs text-slate-400">Hỗ trợ Ảnh / Video / GIF • Kéo thả trực tiếp • Xuất đúng kích thước gốc</p>
         </div>
       </div>
 
-      <!-- Hiển thị nhanh độ phân giải & tỉ lệ file xuất -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <div class="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-mono">
           Kích thước xuất: <span id="headerResText" class="text-emerald-400 font-bold">1080 × 1080 px</span>
@@ -71,7 +70,7 @@
     </div>
   </header>
 
-  <!-- Toast thông báo (thay thế alert) -->
+  <!-- Toast thông báo -->
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-start gap-3">
     <svg class="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -88,11 +87,13 @@
         <!-- Container giữ đúng khung hiển thị cho Canvas -->
         <div id="stageWrapper" class="relative flex items-center justify-center max-w-full">
           <canvas id="previewCanvas" width="1080" height="1080" class="bg-white"></canvas>
-          <!-- Overlay GIF động (nếu trình duyệt không hỗ trợ ImageDecoder) -->
           <img id="gifOverlayImg" alt="GIF overlay" class="hidden pointer-events-none absolute object-cover" />
         </div>
 
-        <!-- Nhãn đang xuất video -->
+        <p class="mt-3 text-[11px] text-slate-400">
+          💡 Mẹo: Bạn có thể <span class="text-emerald-400 font-medium">nhấn giữ và kéo khung video</span> để di chuyển tự do, hoặc kéo <span class="text-emerald-400 font-medium">góc dưới bên phải</span> để đổi kích thước.
+        </p>
+
         <div id="recordingBadge" class="hidden absolute top-4 left-4 bg-red-600/95 text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-2 shadow-lg">
           <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
           <span>ĐANG GHI VIDEO...</span>
@@ -135,7 +136,7 @@
     <!-- Cột Phải: Bảng Điều Khiển (5/12) -->
     <aside class="lg:col-span-5 flex flex-col gap-4">
 
-      <!-- 1. Tải mẫu nền gốc (Ảnh / Video / GIF) -->
+      <!-- 1. Tải mẫu nền gốc -->
       <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">1. Tải mẫu nền gốc (Ảnh / Video / GIF)</h2>
@@ -155,13 +156,11 @@
           </button>
         </div>
 
-        <!-- Thông số mẫu gốc -->
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs flex justify-between items-center font-mono">
           <span class="text-slate-400">Kích thước gốc / xuất:</span>
           <span id="templateDimText" class="text-emerald-400 font-semibold">1080 × 1080 px (1:1)</span>
         </div>
 
-        <!-- Ngưỡng quét màu xanh & nút quét lại -->
         <div class="pt-1 flex flex-col gap-2">
           <div class="flex items-center justify-between text-xs text-slate-300">
             <span>Ngưỡng nhạy màu xanh lá</span>
@@ -175,7 +174,6 @@
           </div>
         </div>
 
-        <!-- Tinh chỉnh thủ công tọa độ khung xanh -->
         <details class="bg-slate-950/50 border border-slate-800/80 rounded-xl px-3 py-2 text-xs">
           <summary class="cursor-pointer text-slate-300 font-medium select-none flex items-center justify-between">
             <span>Tinh chỉnh thủ công khung xanh</span>
@@ -254,14 +252,14 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <div class="flex justify-between text-xs text-slate-300 mb-1">
-                <span>Vị trí X</span>
+                <span>Vị trí X bên trong</span>
                 <span id="offsetXVal" class="font-mono text-slate-400">0px</span>
               </div>
               <input id="offsetXSlider" type="range" min="-300" max="300" step="2" value="0" class="w-full" />
             </div>
             <div>
               <div class="flex justify-between text-xs text-slate-300 mb-1">
-                <span>Vị trí Y</span>
+                <span>Vị trí Y bên trong</span>
                 <span id="offsetYVal" class="font-mono text-slate-400">0px</span>
               </div>
               <input id="offsetYSlider" type="range" min="-300" max="300" step="2" value="0" class="w-full" />
@@ -280,21 +278,17 @@
           <span id="exportBtnText">Xuất & Tải Video về máy</span>
         </button>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          File xuất ra có độ phân giải đúng bằng kích thước mẫu gốc, không dính viền giao diện web, và đồng bộ đúng thời lượng gốc của video/GIF (kèm âm thanh nếu trình duyệt hỗ trợ).
+          File xuất ra có độ phân giải đúng bằng kích thước mẫu gốc, không dính viền chọn hay giao diện web, và đồng bộ đúng thời lượng gốc của video/GIF.
         </p>
       </div>
 
     </aside>
   </main>
 
-  <!-- Phần tử media ẩn -->
   <video id="bgVideo" playsinline loop muted crossorigin="anonymous" class="hidden"></video>
   <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
 
   <script>
-    // =========================================================================
-    // THAM CHIẾU DOM & TRẠNG THÁI
-    // =========================================================================
     const exportCanvas = document.getElementById('previewCanvas');
     const ctx = exportCanvas.getContext('2d', { willReadFrequently: true });
     const gifOverlayImg = document.getElementById('gifOverlayImg');
@@ -347,26 +341,21 @@
     const toastBox = document.getElementById('toastBox');
     const toastMessage = document.getElementById('toastMessage');
 
-    // Canvas phụ lưu ảnh nền tĩnh (dùng cho mẫu mặc định hoặc ảnh JPG/PNG)
     const bgCacheCanvas = document.createElement('canvas');
     const bgCacheCtx = bgCacheCanvas.getContext('2d', { willReadFrequently: true });
 
-    // Trạng thái mẫu nền gốc
-    let bgType = 'default'; // 'default' | 'image' | 'video' | 'gif'
+    let bgType = 'default';
     let bgStaticImg = null;
-    let bgGifFrames = [];   // [{ bitmap, durationMs }]
+    let bgGifFrames = [];
     let bgGifTotalMs = 0;
 
-    // Trạng thái media chèn vào khung xanh
-    let insertType = 'none'; // 'none' | 'video' | 'gif'
+    let insertType = 'none';
     let insertGifFrames = [];
     let insertGifTotalMs = 0;
-    let insertGifUrl = null;
     let insertGifW = 0;
     let insertGifH = 0;
     let useGifOverlayFallback = false;
 
-    // Vùng khung xanh & thông số căn chỉnh
     let greenThreshold = 1.35;
     let greenRect = { x: 552, y: 168, w: 468, h: 832 };
     let fitMode = 'cover';
@@ -374,12 +363,19 @@
     let userOffsetX = 0;
     let userOffsetY = 0;
 
-    // Điều khiển phát & xuất
     let isPlaying = false;
     let isExporting = false;
     let rafId = null;
     let playbackStartPerf = 0;
     let gifPausedAtMs = 0;
+
+    // Trạng thái kéo thả & đổi kích thước trực tiếp
+    let dragMode = null; // null | 'move' | 'resize'
+    let dragStartCanvasX = 0;
+    let dragStartCanvasY = 0;
+    let dragStartRect = { x: 0, y: 0, w: 0, h: 0 };
+    let isHoveringBox = false;
+    let isHoveringHandle = false;
 
     let toastTimer = null;
     function showToast(msg, duration = 3500) {
@@ -423,12 +419,120 @@
     }
 
     // =========================================================================
-    // GIẢI MÃ GIF ĐỘNG BẰNG ImageDecoder (NẾU TRÌNH DUYỆT HỖ TRỢ)
+    // KÉO THẢ & ĐỔI KÍCH THƯỚC KHUNG VIDEO TRỰC TIẾP TRÊN CANVAS
+    // =========================================================================
+    function getHandleSize() {
+      return Math.max(22, Math.round(Math.min(exportCanvas.width, exportCanvas.height) * 0.035));
+    }
+
+    function getCanvasPoint(clientX, clientY) {
+      const rect = exportCanvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) * (exportCanvas.width / rect.width),
+        y: (clientY - rect.top) * (exportCanvas.height / rect.height)
+      };
+    }
+
+    function hitTestResizeHandle(px, py) {
+      const hs = getHandleSize() * 1.4;
+      const hx = greenRect.x + greenRect.w;
+      const hy = greenRect.y + greenRect.h;
+      return px >= hx - hs && px <= hx + hs * 0.4 && py >= hy - hs && py <= hy + hs * 0.4;
+    }
+
+    function hitTestBox(px, py) {
+      return px >= greenRect.x && px <= greenRect.x + greenRect.w &&
+             py >= greenRect.y && py <= greenRect.y + greenRect.h;
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      if (isExporting) return;
+      const pt = getCanvasPoint(clientX, clientY);
+
+      if (hitTestResizeHandle(pt.x, pt.y)) {
+        dragMode = 'resize';
+      } else if (hitTestBox(pt.x, pt.y)) {
+        dragMode = 'move';
+      } else {
+        return;
+      }
+
+      dragStartCanvasX = pt.x;
+      dragStartCanvasY = pt.y;
+      dragStartRect = { ...greenRect };
+      renderFrame(gifPausedAtMs);
+    }
+
+    function handlePointerMove(clientX, clientY) {
+      if (isExporting) return;
+      const pt = getCanvasPoint(clientX, clientY);
+
+      if (dragMode === 'move') {
+        const dx = pt.x - dragStartCanvasX;
+        const dy = pt.y - dragStartCanvasY;
+        greenRect.x = Math.round(dragStartRect.x + dx);
+        greenRect.y = Math.round(dragStartRect.y + dy);
+        syncBoxInputs();
+        renderFrame(gifPausedAtMs);
+        exportCanvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (dragMode === 'resize') {
+        const dx = pt.x - dragStartCanvasX;
+        const dy = pt.y - dragStartCanvasY;
+        greenRect.w = Math.max(40, Math.round(dragStartRect.w + dx));
+        greenRect.h = Math.max(40, Math.round(dragStartRect.h + dy));
+        syncBoxInputs();
+        renderFrame(gifPausedAtMs);
+        exportCanvas.style.cursor = 'nwse-resize';
+        return;
+      }
+
+      const overHandle = hitTestResizeHandle(pt.x, pt.y);
+      const overBox = hitTestBox(pt.x, pt.y);
+      const changed = overHandle !== isHoveringHandle || overBox !== isHoveringBox;
+      isHoveringHandle = overHandle;
+      isHoveringBox = overBox;
+
+      if (overHandle) {
+        exportCanvas.style.cursor = 'nwse-resize';
+      } else if (overBox) {
+        exportCanvas.style.cursor = 'grab';
+      } else {
+        exportCanvas.style.cursor = 'default';
+      }
+
+      if (changed && !isPlaying) renderFrame(gifPausedAtMs);
+    }
+
+    function handlePointerUp() {
+      if (!dragMode) return;
+      dragMode = null;
+      exportCanvas.style.cursor = isHoveringHandle ? 'nwse-resize' : (isHoveringBox ? 'grab' : 'default');
+      renderFrame(gifPausedAtMs);
+    }
+
+    exportCanvas.addEventListener('pointerdown', (e) => {
+      exportCanvas.setPointerCapture(e.pointerId);
+      handlePointerDown(e.clientX, e.clientY);
+    });
+    exportCanvas.addEventListener('pointermove', (e) => handlePointerMove(e.clientX, e.clientY));
+    exportCanvas.addEventListener('pointerup', handlePointerUp);
+    exportCanvas.addEventListener('pointercancel', handlePointerUp);
+    exportCanvas.addEventListener('pointerleave', () => {
+      if (!dragMode) {
+        isHoveringBox = false;
+        isHoveringHandle = false;
+        if (!isPlaying) renderFrame(gifPausedAtMs);
+      }
+    });
+
+    // =========================================================================
+    // GIẢI MÃ GIF ĐỘNG
     // =========================================================================
     async function decodeGifFile(file) {
-      if (typeof ImageDecoder === 'undefined') {
-        return null;
-      }
+      if (typeof ImageDecoder === 'undefined') return null;
       const buffer = await file.arrayBuffer();
       const decoder = new ImageDecoder({ data: buffer, type: 'image/gif' });
       await decoder.tracks.ready;
@@ -462,7 +566,7 @@
     }
 
     // =========================================================================
-    // TỰ ĐỘNG NHẬN DIỆN VÙNG MÀU XANH LÁ CÂY (GREEN SCREEN)
+    // NHẬN DIỆN VÙNG XANH LÁ CÂY
     // =========================================================================
     function detectGreenScreenFromSource(sourceEl, srcW, srcH) {
       const sampleW = 300;
@@ -481,9 +585,7 @@
       for (let y = 0; y < sampleH; y++) {
         for (let x = 0; x < sampleW; x++) {
           const i = (y * sampleW + x) * 4;
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
+          const r = data[i], g = data[i + 1], b = data[i + 2];
           if (g > 110 && g > r * ratio && g > b * ratio) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
@@ -511,7 +613,7 @@
           w: Math.round(exportCanvas.width * 0.44),
           h: Math.round(exportCanvas.height * 0.78)
         };
-        showToast('Không thấy vùng xanh đậm, đã đặt khung mặc định bên phải.');
+        showToast('Không thấy vùng xanh đậm — bạn có thể kéo thả video tự do đến vị trí mong muốn.');
       }
       syncBoxInputs();
       renderFrame(0);
@@ -530,7 +632,7 @@
     }
 
     // =========================================================================
-    // VẼ MẪU NỀN MẶC ĐỊNH "NOBODY IS PERFECT"
+    // MẪU NỀN MẶC ĐỊNH
     // =========================================================================
     function buildDefaultTemplate() {
       bgType = 'default';
@@ -544,14 +646,12 @@
 
       bgCacheCtx.fillStyle = '#ffffff';
       bgCacheCtx.fillRect(0, 0, 1080, 1080);
-
       bgCacheCtx.fillStyle = '#0f172a';
       bgCacheCtx.font = '600 76px "Inter", Arial, sans-serif';
       bgCacheCtx.textAlign = 'center';
       bgCacheCtx.textBaseline = 'middle';
       bgCacheCtx.fillText('"Nobody is perfect"', 540, 88);
 
-      // Nhân vật mô phỏng đơn giản bên trái
       bgCacheCtx.save();
       bgCacheCtx.fillStyle = '#18181b';
       bgCacheCtx.strokeStyle = '#18181b';
@@ -601,7 +701,6 @@
       bgCacheCtx.fillText('(Tải ảnh/video/GIF gốc để thay thế)', 265, 1020);
       bgCacheCtx.restore();
 
-      // Khung xanh lá chuẩn 9:16
       greenRect = { x: 552, y: 168, w: 468, h: 832 };
       bgCacheCtx.fillStyle = '#00ff00';
       bgCacheCtx.fillRect(greenRect.x, greenRect.y, greenRect.w, greenRect.h);
@@ -616,9 +715,6 @@
       renderFrame(0);
     }
 
-    // =========================================================================
-    // TÍNH KHUNG YOUTUBE SHORTS (9:16) & VẼ FRAME
-    // =========================================================================
     function getTargetShortsRect() {
       const targetRatio = 9 / 16;
       const box = greenRect;
@@ -656,7 +752,6 @@
     function drawInsertedDrawable(drawable, dw, dh) {
       if (!drawable || dw <= 0 || dh <= 0) return;
 
-      // Xóa nền xanh bên dưới thành nền đen để không lộ viền xanh khi dùng Contain
       ctx.fillStyle = '#000000';
       ctx.fillRect(greenRect.x, greenRect.y, greenRect.w, greenRect.h);
 
@@ -697,8 +792,29 @@
       ctx.restore();
     }
 
+    function drawDragHandles() {
+      // Tuyệt đối không vẽ viền kéo thả khi đang xuất video
+      if (isExporting) return;
+      if (!dragMode && !isHoveringBox && !isHoveringHandle) return;
+
+      ctx.save();
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = Math.max(2, Math.round(exportCanvas.width * 0.004));
+      ctx.setLineDash([10, 6]);
+      ctx.strokeRect(greenRect.x, greenRect.y, greenRect.w, greenRect.h);
+
+      // Nút kéo đổi kích thước ở góc dưới bên phải
+      const hs = getHandleSize();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(greenRect.x + greenRect.w - hs / 2, greenRect.y + greenRect.h - hs / 2, hs, hs);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(greenRect.x + greenRect.w - hs / 2, greenRect.y + greenRect.h - hs / 2, hs, hs);
+      ctx.restore();
+    }
+
     function renderFrame(elapsedMs = 0) {
-      // 1. Vẽ nền gốc đúng độ phân giải tự nhiên
       if (bgType === 'video' && bgVideo.readyState >= 2) {
         ctx.drawImage(bgVideo, 0, 0, exportCanvas.width, exportCanvas.height);
       } else if (bgType === 'gif' && bgGifFrames.length > 0) {
@@ -708,13 +824,14 @@
         ctx.drawImage(bgCacheCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
       }
 
-      // 2. Vẽ video / GIF chèn vào khung xanh
       if (insertType === 'video' && sourceVideo.readyState >= 2) {
         drawInsertedDrawable(sourceVideo, sourceVideo.videoWidth, sourceVideo.videoHeight);
       } else if (insertType === 'gif' && insertGifFrames.length > 0) {
         const frame = getGifFrameAtTime(insertGifFrames, insertGifTotalMs, elapsedMs);
         if (frame) drawInsertedDrawable(frame, insertGifW, insertGifH);
       }
+
+      drawDragHandles();
     }
 
     function getActiveDurationSec() {
@@ -755,14 +872,14 @@
 
       if (isPlaying) {
         if (insertType === 'gif' && !isExporting && elapsedMs >= insertGifTotalMs && insertGifTotalMs > 0) {
-          playbackStartPerf = performance.now(); // lặp mượt khi xem trước
+          playbackStartPerf = performance.now();
         }
         rafId = requestAnimationFrame(mainLoop);
       }
     }
 
     // =========================================================================
-    // SỰ KIỆN TẢI MẪU NỀN GỐC (ẢNH / VIDEO / GIF)
+    // SỰ KIỆN TẢI MẪU NỀN GỐC
     // =========================================================================
     bgInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -804,7 +921,6 @@
         } catch (err) {
           console.warn('Không giải mã được GIF nền:', err);
         }
-        // Fallback vẽ frame đầu tiên
         loadStaticBgImage(url, 'GIF (tĩnh)');
       } else {
         bgVideo.pause();
@@ -837,7 +953,7 @@
     });
 
     // =========================================================================
-    // SỰ KIỆN CHÈN VIDEO / GIF VÀO KHUNG XANH
+    // SỰ KIỆN CHÈN VIDEO / GIF
     // =========================================================================
     mediaInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -856,7 +972,6 @@
         sourceVideo.pause();
         sourceVideo.removeAttribute('src');
         insertType = 'gif';
-        insertGifUrl = url;
         statusText.textContent = 'Đang nạp GIF động...';
 
         try {
@@ -875,15 +990,14 @@
             gifPausedAtMs = 0;
             renderFrame(0);
             updateProgressUI(0, insertGifTotalMs / 1000);
-            statusText.textContent = `Đã chèn GIF (${(insertGifTotalMs / 1000).toFixed(1)}s). Sẵn sàng phát hoặc xuất video.`;
-            showToast('Đã chèn GIF động vào khung xanh!');
+            statusText.textContent = `Đã chèn GIF (${(insertGifTotalMs / 1000).toFixed(1)}s). Nhấn giữ vào GIF để kéo thả.`;
+            showToast('Đã chèn GIF động! Bạn có thể kéo thả trực tiếp trên màn hình.');
             return;
           }
         } catch (err) {
           console.warn('Fallback GIF overlay:', err);
         }
 
-        // Fallback dùng thẻ <img> overlay nếu trình duyệt không hỗ trợ ImageDecoder
         useGifOverlayFallback = true;
         gifOverlayImg.src = url;
         gifOverlayImg.onload = () => {
@@ -893,12 +1007,11 @@
           mediaDurationMeta.textContent = 'GIF (xem trước 3.0s)';
           mediaResMeta.textContent = `${insertGifW} × ${insertGifH}`;
           updateGifOverlayPosition();
-          showToast('Trình duyệt không hỗ trợ giải mã GIF trên Canvas, đang hiển thị xem trước bằng overlay.');
+          showToast('Trình duyệt không hỗ trợ giải mã GIF trên Canvas, đang xem trước bằng overlay.');
         };
         return;
       }
 
-      // Trường hợp chèn VIDEO
       insertType = 'video';
       insertGifFrames = [];
       sourceVideo.src = url;
@@ -913,8 +1026,8 @@
         restartBtn.disabled = false;
         exportBtn.disabled = false;
         sourceVideo.currentTime = 0.01;
-        statusText.textContent = `Đã chèn video (${dur.toFixed(1)}s). Sẵn sàng phát hoặc xuất video.`;
-        showToast(`Đã chèn video dài ${dur.toFixed(1)} giây vào khung xanh!`);
+        statusText.textContent = `Đã chèn video (${dur.toFixed(1)}s). Nhấn giữ vào video để kéo thả vị trí.`;
+        showToast(`Đã chèn video dài ${dur.toFixed(1)} giây! Bạn có thể kéo thả tự do.`);
       };
 
       sourceVideo.onseeked = () => {
@@ -1023,7 +1136,7 @@
     window.addEventListener('resize', updateGifOverlayPosition);
 
     // =========================================================================
-    // XUẤT & TẢI VIDEO (ĐÚNG KÍCH THƯỚC MẪU GỐC & ĐÚNG THỜI LƯỢNG)
+    // XUẤT & TẢI VIDEO
     // =========================================================================
     exportBtn.addEventListener('click', async () => {
       if (isExporting || insertType === 'none' || useGifOverlayFallback) return;
@@ -1040,11 +1153,9 @@
 
       cancelAnimationFrame(rafId);
 
-      // Tạo luồng video trực tiếp từ exportCanvas (KHÔNG dính viền giao diện web)
       const canvasStream = exportCanvas.captureStream(30);
       const combinedStream = new MediaStream(canvasStream.getVideoTracks());
 
-      // Ghép âm thanh gốc nếu là video
       if (insertType === 'video') {
         try {
           const vs = sourceVideo.captureStream ? sourceVideo.captureStream() : (sourceVideo.mozCaptureStream ? sourceVideo.mozCaptureStream() : null);
@@ -1055,7 +1166,6 @@
         }
       }
 
-      // Chọn định dạng trình duyệt hỗ trợ tốt nhất
       let mimeType = 'video/webm;codecs=vp9,opus';
       let ext = 'webm';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
@@ -1131,7 +1241,6 @@
           }
         };
       } else if (insertType === 'gif') {
-        // Ghi đúng 1 vòng thời lượng gốc của GIF
         gifPausedAtMs = 0;
         playbackStartPerf = performance.now();
         recorder.start(100);
@@ -1149,7 +1258,6 @@
       }
     });
 
-    // Khởi tạo mẫu mặc định
     window.addEventListener('DOMContentLoaded', buildDefaultTemplate);
   </script>
 </body>
